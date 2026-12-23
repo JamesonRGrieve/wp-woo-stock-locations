@@ -17,11 +17,15 @@ final readonly class StockLevels
     /** @var array<string, int> */
     public array $levels;
 
-    /** @param array<string, int> $levels */
+    /** @param array<int|string, int> $levels by location key (PHP turns numeric keys into ints) */
     public function __construct(array $levels = [])
     {
-        ksort($levels, SORT_STRING);
-        $this->levels = $levels;
+        $byKey = [];
+        foreach ($levels as $key => $count) {
+            $byKey[(string) $key] = $count;
+        }
+        ksort($byKey, SORT_STRING);
+        $this->levels = $byKey;
     }
 
     public function at(string $key): int
