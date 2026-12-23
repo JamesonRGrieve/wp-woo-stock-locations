@@ -20,10 +20,45 @@ a concern natively, a companion plugin like this one holds it, one plugin per co
 - Usable on its own as a WooCommerce plugin, with an admin UI to view and edit its records.
 - Requires WooCommerce; it does nothing until they are active.
 
+## What it does
+
+- **Locations** (WooCommerce → Stock locations, one per line in priority order): a warehouse, a shop, a source's
+  location. Stock at a *sellable* location is sold online; a *shown* location is listed on product pages with
+  its stock ("Main St shop: 3 in stock").
+- **Stock by location** on a product or variation (its Inventory tab, or the variation's panel): the product then
+  manages stock, and its WooCommerce stock quantity is the sum at sellable locations, so stock status, the cart's
+  checks and reports work as usual.
+- **Orders take stock from the right place:** after WooCommerce reduces a line's stock, its units come from the
+  sellable locations in priority order (a backorder from the first), recorded on the line; a cancellation or
+  refund that restores the stock gives the same units back to the same locations.
+- Changing the locations recalculates every product's stock quantity in the background (Action Scheduler).
+
+## PHP API
+
+```php
+use WooStockLocations\Location;
+use WooStockLocations\Locations;
+use WooStockLocations\StockLevels;
+use WooStockLocations\Wp\StockLocations;
+
+// Each returns whether anything changed; nothing is written when nothing did.
+StockLocations::setLocations(new Locations([
+    new Location('east', 'East warehouse'),
+    new Location('main-st', 'Main St shop', sellable: false, shown: true),
+]));
+StockLocations::set($productId, new StockLevels(['east' => 40, 'main-st' => 3]));   // saves the product
+StockLocations::apply($product, $levels);   // on the object, without saving
+StockLocations::set($productId, null);       // stop keeping its stock by location
+StockLocations::levels($product);            // its StockLevels, or null
+```
+
+A location key is 1–64 lowercase letters, digits, `-` or `_`. Locations are the `wcsl_locations` option; levels
+are product meta (`_wcsl_levels`, JSON).
+
 ## Status
 
-Scaffold: the plugin boots, checks its required plugins and runs the full quality gate. The features above
-are tracked on its Deck card (http://192.168.1.12/index.php/apps/deck/board/3/card/399).
+Locations, stock levels, order allocation and in-store availability are built, with unit tests. Tracked on the
+importer's Deck card (http://192.168.1.12/index.php/apps/deck/board/12/card/460).
 
 ## Development
 
