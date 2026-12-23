@@ -57,8 +57,7 @@ are product meta (`_wcsl_levels`, JSON).
 
 ## Status
 
-Locations, stock levels, order allocation and in-store availability are built, with unit tests. Tracked on the
-importer's Deck card (http://192.168.1.12/index.php/apps/deck/board/12/card/460).
+Locations, stock levels, order allocation and in-store availability are built, with unit tests. It has not yet been run end to end on a real WooCommerce store.
 
 ## Development
 
