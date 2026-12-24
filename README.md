@@ -63,7 +63,7 @@ Locations, stock levels, order allocation and in-store availability are built, w
 
 ```
 composer install   # also wires the pre-commit hook
-composer check     # lint, format, PHPStan max, unit tests, audit, validate
+bash tools/ci.sh <result dir>   # the whole gate, in podman: format, types, tests, coverage, ratchets, audit
 ```
 
 ## License
