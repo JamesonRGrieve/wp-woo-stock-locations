@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace WooStockLocations\Wp;
 
+use WC_Cache_Helper;
 use WC_Order_Item_Product;
 use WC_Product;
 use WooStockLocations\StockLevels;
@@ -107,6 +108,7 @@ final class Orders
             $wpdb->query((string) $wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
         }
         wp_cache_delete($productId, 'post_meta');
+        WC_Cache_Helper::invalidate_cache_group("object_{$productId}"); // WooCommerce's own copy of the meta
         clean_post_cache($productId);
 
         return $now;
