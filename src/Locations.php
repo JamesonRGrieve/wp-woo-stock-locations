@@ -28,17 +28,6 @@ final readonly class Locations
         $this->locations = $locations;
     }
 
-    public function get(string $key): ?Location
-    {
-        foreach ($this->locations as $location) {
-            if ($location->key === $key) {
-                return $location;
-            }
-        }
-
-        return null;
-    }
-
     /** @return list<Location> */
     public function sellable(): array
     {

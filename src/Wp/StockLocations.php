@@ -91,7 +91,11 @@ final class StockLocations
         return $changed;
     }
 
-    /** Sets (or with null, stops) a product's stock by location and saves it when it changed; returns whether it saved. */
+    /**
+     * Sets (or with null, stops) a product's stock by location and saves it when it changed; returns whether it saved.
+     *
+     * @api
+     */
     public static function set(int $productId, ?StockLevels $levels): bool
     {
         $product = wc_get_product($productId);

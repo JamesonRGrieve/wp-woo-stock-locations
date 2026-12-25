@@ -46,7 +46,8 @@ final class Admin
             return;
         }
         $error = null;
-        if (isset($_POST['wcsl_locations']) && check_admin_referer(self::NONCE)) {
+        if (isset($_POST['wcsl_locations'])) {
+            check_admin_referer(self::NONCE);
             $text = is_string($_POST['wcsl_locations']) ? wp_unslash($_POST['wcsl_locations']) : '';
             try {
                 StockLocations::setLocations(LocationLines::parse($text));
@@ -121,7 +122,7 @@ final class Admin
 
     private static function save(WC_Product $product, ?int $loop): void
     {
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verified the editor's nonce.
+        // WooCommerce verified the editor's nonce.
         $posted = $_POST[self::FIELD] ?? null;
         if ($loop !== null) {
             $posted = is_array($posted) ? ($posted[$loop] ?? null) : null;
