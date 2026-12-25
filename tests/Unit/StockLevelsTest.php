@@ -50,6 +50,13 @@ final class StockLevelsTest extends TestCase
         self::assertTrue($levels->equals($taken->change(['east' => 4, 'west' => 5], 1)));
     }
 
+    public function testUnitsGoBackWhereTheyWereTakenLast(): void
+    {
+        self::assertSame(['west' => 1], StockLevels::returned(['east' => 2, 'west' => 3], 1));
+        self::assertSame(['west' => 3, 'east' => 1], StockLevels::returned(['east' => 2, 'west' => 3], 4));
+        self::assertSame(['east' => 2], StockLevels::returned(['east' => 2], 9), 'no more than it holds');
+    }
+
     public function testRoundTripsThroughJson(): void
     {
         $levels = new StockLevels(['west' => 5, '12345' => 3, 'east' => 2]);

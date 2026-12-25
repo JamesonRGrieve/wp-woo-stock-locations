@@ -70,6 +70,26 @@ final readonly class StockLevels
     }
 
     /**
+     * Which of the units a line holds go back when it gives up $units: from the location it took from last.
+     *
+     * @param array<string, int> $held by location key, in the order they were taken
+     * @return array<string, int> by location key
+     */
+    public static function returned(array $held, int $units): array
+    {
+        $back = [];
+        foreach (array_reverse($held, true) as $key => $count) {
+            $give = min($units, $count);
+            if ($give > 0) {
+                $back[$key] = $give;
+                $units -= $give;
+            }
+        }
+
+        return $back;
+    }
+
+    /**
      * These levels with the given units taken away (or, with $sign = 1, given back).
      *
      * @param array<string, int> $units

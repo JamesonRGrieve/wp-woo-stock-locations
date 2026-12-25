@@ -24,6 +24,8 @@ final class Admin
     private const DOMAIN = 'wp-woo-stock-locations';
     private const PAGE = 'wcsl-locations';
     private const FIELD = 'wcsl_level';
+    /** The levels the editor was opened with, so that saving it doesn't undo an order that came in meanwhile. */
+    private const BEFORE = 'wcsl_before';
     private const NONCE = 'wcsl_locations';
 
     public static function register(): void
@@ -107,13 +109,15 @@ final class Admin
         echo '<div class="options_group wcsl-levels' . ($variation ? ' form-row form-row-full' : '') . '"><p class="form-field"><strong>' . esc_html__('Stock by location', self::DOMAIN) . '</strong> ';
         echo esc_html__('(when set, the stock quantity is the sum at sellable locations)', self::DOMAIN) . '</p>';
         foreach ($locations as $location) {
+            $value = $levels === null ? '' : (string) $levels->at($location->key);
+            echo '<input type="hidden" name="' . esc_attr(self::BEFORE . $suffix . '[' . $location->key . ']') . '" value="' . esc_attr($value) . '">';
             woocommerce_wp_text_input([
                 'id' => self::FIELD . $suffix . '_' . $location->key,
                 'name' => self::FIELD . $suffix . '[' . $location->key . ']',
                 'label' => $location->name . ($location->sellable ? '' : ' (' . __('not sold online', self::DOMAIN) . ')'),
                 'type' => 'number',
                 'custom_attributes' => ['step' => '1'],
-                'value' => $levels === null ? '' : (string) $levels->at($location->key),
+                'value' => $value,
                 'wrapper_class' => $variation ? 'form-row form-row-first' : '',
             ]);
         }
@@ -122,20 +126,35 @@ final class Admin
 
     private static function save(WC_Product $product, ?int $loop): void
     {
-        // WooCommerce verified the editor's nonce.
-        $posted = $_POST[self::FIELD] ?? null;
-        if ($loop !== null) {
-            $posted = is_array($posted) ? ($posted[$loop] ?? null) : null;
-        }
-        if (!is_array($posted)) {
+        $posted = self::posted(self::FIELD, $loop);
+        if ($posted === null) {
             return;
+        }
+        $current = StockLocations::levels($product);
+        $before = self::posted(self::BEFORE, $loop);
+        if ($before === $posted) {
+            StockLocations::apply($product, $current);
+
+            return;
+        }
+        foreach ($before ?? [] as $key => $value) {
+            if ($value !== ($current === null ? '' : (string) $current->at($key))) {
+                StockLocations::apply($product, $current);
+                WC_Admin_Meta_Boxes::add_error(sprintf(
+                    /* translators: %s: product name */
+                    __('The stock of %s changed while you were editing, so the stock by location wasn\'t saved. Please check it and try again.', self::DOMAIN),
+                    $product->get_name(),
+                ));
+
+                return;
+            }
         }
         $levels = [];
         foreach (StockLocations::locations()->locations as $location) {
             $value = $posted[$location->key] ?? '';
-            if (is_string($value) && preg_match('/^-?\d+$/', trim($value)) === 1) {
-                $levels[$location->key] = (int) trim($value);
-            } elseif (is_string($value) && trim($value) !== '') {
+            if (preg_match('/^-?\d+$/', $value) === 1) {
+                $levels[$location->key] = (int) $value;
+            } elseif ($value !== '') {
                 WC_Admin_Meta_Boxes::add_error(sprintf(
                     /* translators: %s: location name */
                     __('Stock at %s must be a whole number; the stock by location wasn\'t saved.', self::DOMAIN),
@@ -146,5 +165,27 @@ final class Admin
             }
         }
         StockLocations::apply($product, $levels === [] ? null : new StockLevels($levels));
+    }
+    /**
+     * A number per location from the product editor; null when the form has none.
+     *
+     * @return array<string, string>|null by location key
+     */
+    private static function posted(string $field, ?int $loop): ?array
+    {
+        // WooCommerce verified the editor's nonce.
+        $posted = $_POST[$field] ?? null;
+        if ($loop !== null) {
+            $posted = is_array($posted) ? ($posted[$loop] ?? null) : null;
+        }
+        if (!is_array($posted)) {
+            return null;
+        }
+        $values = [];
+        foreach ($posted as $key => $value) {
+            $values[(string) $key] = is_string($value) ? trim($value) : '';
+        }
+
+        return $values;
     }
 }

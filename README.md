@@ -29,8 +29,8 @@ a concern natively, a companion plugin like this one holds it, one plugin per co
   manages stock, and its WooCommerce stock quantity is the sum at sellable locations, so stock status, the cart's
   checks and reports work as usual.
 - **Orders take stock from the right place:** after WooCommerce reduces a line's stock, its units come from the
-  sellable locations in priority order (a backorder from the first), recorded on the line; a cancellation or
-  refund that restores the stock gives the same units back to the same locations.
+  sellable locations in priority order (a backorder from the first), recorded on the line. A cancellation, a refund
+  that restocks, and a line changed or removed in the admin give units back to the locations they came from.
 - Changing the locations recalculates every product's stock quantity in the background (Action Scheduler).
 
 ## PHP API
