@@ -71,8 +71,7 @@ final class Orders
             return $held;
         }
         $lock = "{$wpdb->prefix}wcsl_{$productId}";
-        // MySQL answers 0 when somebody else still has it, and NULL for an error.
-        if (in_array($wpdb->get_var((string) $wpdb->prepare('SELECT GET_LOCK(%s, %d)', $lock, self::LOCK_SECONDS)), [null, '0'], true)) {
+        if (!Lock::take($lock, self::LOCK_SECONDS)) {
             wc_get_logger()->error("The stock by location of product {$productId} was busy; an order's units weren't taken from it.", ['source' => 'wp-woo-stock-locations']);
 
             return $held;
@@ -105,7 +104,7 @@ final class Orders
                 $wpdb->update($wpdb->postmeta, ['meta_value' => $after->toJson()], ['post_id' => $productId, 'meta_key' => StockLocations::LEVELS]);
             }
         } finally {
-            $wpdb->query((string) $wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+            Lock::free($lock);
         }
         wp_cache_delete($productId, 'post_meta');
         WC_Cache_Helper::invalidate_cache_group("object_{$productId}"); // WooCommerce's own copy of the meta

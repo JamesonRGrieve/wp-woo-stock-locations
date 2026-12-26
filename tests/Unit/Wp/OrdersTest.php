@@ -76,4 +76,24 @@ final class OrdersTest extends ShopTestCase
         self::assertSame(3, self::read($plain)->get_stock_quantity());
         self::assertNull(StockLocations::levels(self::read($plain)));
     }
+
+    /** One of several orders paid at the same moment. */
+    public static function pay(int $product): int
+    {
+        $order = new \WC_Order();
+        $order->add_product(self::read($product), 1);
+        $order->save();
+        $order->update_status('processing');
+
+        return $order->get_id();
+    }
+
+    public function testOrdersAtTheSameMomentLoseNoUnit(): void
+    {
+        $mug = self::mug(2, 5);
+        self::assertCount(6, array_filter(Together::run(6, [self::class, 'pay'], [$mug]), is_int(...)));
+
+        clean_post_cache($mug);
+        self::assertSame([0, 1, 1], self::left($mug));
+    }
 }
