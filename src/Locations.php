@@ -51,13 +51,12 @@ final readonly class Locations
     public static function fromJson(mixed $json): self
     {
         try {
-            $data = is_string($json) && $json !== '' ? json_decode($json, true, 8, JSON_THROW_ON_ERROR) : [];
+            $data = Read::array(is_string($json) && $json !== '' ? json_decode($json, true, 8, JSON_THROW_ON_ERROR) : null);
         } catch (JsonException) {
             $data = [];
         }
         $locations = [];
-        foreach (is_array($data) ? $data : [] as $raw) {
-            $location = Location::fromArray($raw);
+        foreach (array_map(Location::fromArray(...), $data) as $location) {
             if ($location !== null && !in_array($location->key, array_map(static fn(Location $l): string => $l->key, $locations), true)) {
                 $locations[] = $location;
             }

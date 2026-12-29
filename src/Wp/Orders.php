@@ -9,6 +9,7 @@ namespace WooStockLocations\Wp;
 use WC_Cache_Helper;
 use WC_Order_Item_Product;
 use WC_Product;
+use WooStockLocations\Read;
 use WooStockLocations\StockLevels;
 use wpdb;
 
@@ -38,8 +39,7 @@ final class Orders
         if (!$item instanceof WC_Order_Item_Product) {
             return;
         }
-        $reduced = $item->get_meta(self::REDUCED);
-        $units = is_numeric($reduced) ? max(0, (int) $reduced) : 0;
+        $units = max(0, Read::int($item->get_meta(self::REDUCED)));
         $held = self::allocation($item->get_meta(self::ALLOCATION));
         $product = array_sum($held) === $units ? null : $item->get_product();
         if (!$product instanceof WC_Product) {
@@ -83,7 +83,7 @@ final class Orders
             }
             $levels = StockLevels::fromJson($json);
             $locations = StockLocations::locations();
-            $change = $units - (int) array_sum($held);
+            $change = $units - array_sum($held);
             if ($change < 0) {
                 $back = StockLevels::returned($held, -$change);
                 $after = $levels->change($back, 1);
@@ -122,12 +122,9 @@ final class Orders
     /** @return array<string, int> */
     private static function allocation(mixed $json): array
     {
-        $data = is_string($json) && $json !== '' ? json_decode($json, true) : null;
         $allocation = [];
-        foreach (is_array($data) ? $data : [] as $key => $units) {
-            if (is_int($units)) {
-                $allocation[(string) $key] = $units;
-            }
+        foreach (Read::ints(is_string($json) && $json !== '' ? json_decode($json, true) : null) as $key => $units) {
+            $allocation[(string) $key] = $units;
         }
 
         return $allocation;

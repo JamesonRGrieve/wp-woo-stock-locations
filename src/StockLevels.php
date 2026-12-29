@@ -118,16 +118,14 @@ final readonly class StockLevels
     public static function fromJson(mixed $json): self
     {
         try {
-            $data = is_string($json) && $json !== '' ? json_decode($json, true, 4, JSON_THROW_ON_ERROR) : [];
+            $data = Read::ints(is_string($json) && $json !== '' ? json_decode($json, true, 4, JSON_THROW_ON_ERROR) : null);
         } catch (JsonException) {
             $data = [];
         }
         $levels = [];
-        foreach (is_array($data) ? $data : [] as $key => $count) {
+        foreach ($data as $key => $count) {
             // A numeric location key ("12345") comes back from JSON as an integer array key.
-            if (is_int($count)) {
-                $levels[(string) $key] = $count;
-            }
+            $levels[(string) $key] = $count;
         }
 
         return new self($levels);

@@ -8,6 +8,7 @@ namespace WooStockLocations\Wp;
 
 use WC_Product;
 use WC_Product_Variation;
+use WooStockLocations\Read;
 
 /**
  * In-store availability: under a product's stock text, each shown location that has it in stock, with how many
@@ -36,8 +37,7 @@ final class Storefront
         if (!is_array($data) || !$variation instanceof WC_Product_Variation) {
             return $data;
         }
-        $availability = is_string($data['availability_html'] ?? null) ? $data['availability_html'] : '';
-        $data['availability_html'] = $availability . self::list($variation);
+        $data['availability_html'] = (Read::string($data['availability_html'] ?? null) ?? '') . self::list($variation);
 
         return $data;
     }

@@ -38,11 +38,14 @@ final readonly class Location
 
     public static function fromArray(mixed $value): ?self
     {
-        if (!is_array($value) || !is_string($value['key'] ?? null) || !is_string($value['name'] ?? null)) {
+        $stored = Read::array($value);
+        $key = Read::string($stored['key'] ?? null);
+        $name = Read::string($stored['name'] ?? null);
+        if ($key === null || $name === null) {
             return null;
         }
         try {
-            return new self($value['key'], $value['name'], ($value['sellable'] ?? true) !== false, ($value['shown'] ?? false) === true);
+            return new self($key, $name, ($stored['sellable'] ?? true) !== false, ($stored['shown'] ?? false) === true);
         } catch (InvalidArgumentException) {
             return null;
         }

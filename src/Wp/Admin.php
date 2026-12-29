@@ -11,6 +11,7 @@ use WC_Admin_Meta_Boxes;
 use WC_Product;
 use WC_Product_Variation;
 use WooStockLocations\LocationLines;
+use WooStockLocations\Read;
 use WooStockLocations\StockLevels;
 use WP_Post;
 
@@ -50,7 +51,7 @@ final class Admin
         $error = null;
         if (isset($_POST['wcsl_locations'])) {
             check_admin_referer(self::NONCE);
-            $text = is_string($_POST['wcsl_locations']) ? wp_unslash($_POST['wcsl_locations']) : '';
+            $text = Read::string(wp_unslash($_POST['wcsl_locations'])) ?? '';
             try {
                 StockLocations::setLocations(LocationLines::parse($text));
             } catch (InvalidArgumentException $e) {
@@ -182,8 +183,8 @@ final class Admin
             return null;
         }
         $values = [];
-        foreach ($posted as $key => $value) {
-            $values[(string) $key] = is_string($value) ? trim($value) : '';
+        foreach (array_map(Read::string(...), $posted) as $key => $value) {
+            $values[(string) $key] = trim($value ?? '');
         }
 
         return $values;

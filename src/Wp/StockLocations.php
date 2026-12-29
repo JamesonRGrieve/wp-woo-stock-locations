@@ -8,6 +8,7 @@ namespace WooStockLocations\Wp;
 
 use WC_Product;
 use WooStockLocations\Locations;
+use WooStockLocations\Read;
 use WooStockLocations\StockLevels;
 
 /**
@@ -54,9 +55,9 @@ final class StockLocations
     /** The product's levels; null when it doesn't keep stock by location. */
     public static function levels(WC_Product $product): ?StockLevels
     {
-        $json = $product->get_meta(self::LEVELS, true, 'edit');
+        $json = Read::string($product->get_meta(self::LEVELS, true, 'edit')) ?? '';
 
-        return is_string($json) && $json !== '' ? StockLevels::fromJson($json) : null;
+        return $json !== '' ? StockLevels::fromJson($json) : null;
     }
 
     /**
